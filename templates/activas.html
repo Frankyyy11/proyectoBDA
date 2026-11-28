@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Promociones activas</h1>
+{% if promociones %}
+<table>
+  <tr>
+    <th>Promoción</th>
+    <th>Departamento</th>
+    <th>Cupones disponibles</th>
+    <th>Vence en</th>
+  </tr>
+  {% for p in promociones %}
+  <tr>
+    <td>{{ p.nombre }}</td>
+    <td>{{ p.departamento }}</td>
+    <td>{{ p.cupones }}</td>
+    <td>{{ p.segundos_restantes // 60 }} min {{ p.segundos_restantes % 60 }} s</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No hay promociones activas en este momento.</p>
+{% endif %}
+{% endblock %}
