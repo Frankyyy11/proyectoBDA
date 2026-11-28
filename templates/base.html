@@ -2,29 +2,45 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cupones - Tienda por departamentos</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; }
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f8; color: #1d2733; }
     nav { background: #1f3a5f; padding: 12px 24px; }
     nav a { color: white; margin-right: 20px; text-decoration: none; font-weight: bold; }
+    nav a:hover { text-decoration: underline; }
     main { max-width: 900px; margin: 24px auto; background: white; padding: 24px; border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; margin-top: 16px; }
     th, td { border: 1px solid #ccc; padding: 8px 12px; text-align: left; }
     th { background: #e8edf3; }
+    label { display: block; margin-top: 14px; font-weight: bold; }
+    input[type=text], input[type=number], input[type=file], select { width: 100%; padding: 8px; margin-top: 4px; box-sizing: border-box; }
+    button { margin-top: 18px; padding: 10px 20px; background: #1f3a5f; color: white; border: 0; border-radius: 6px; font-size: 15px; cursor: pointer; }
+    button:hover { background: #2c5282; }
     .msg { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; }
     .ok { background: #d9f2e0; color: #1b5e20; }
     .error { background: #fde0e0; color: #8a1c1c; }
+    .codigo { font-size: 28px; font-weight: bold; letter-spacing: 2px; background: #fff7d6; border: 2px dashed #c9a400; padding: 14px; text-align: center; margin: 16px 0; }
   </style>
 </head>
 <body>
   <nav>
+    <a href="/cargar">Cargar datos</a>
+    <a href="/activar">Activar promoción</a>
     <a href="/activas">Promociones activas</a>
+    <a href="/obtener-cupon">Obtener cupón</a>
+    <a href="/consultar">Consultar cupones</a>
   </nav>
   <main>
     {% with mensajes = get_flashed_messages(with_categories=true) %}
       {% for categoria, texto in mensajes %}
         <div class="msg {{ categoria }}">{{ texto }}</div>
       {% endfor %}
+    {% endwith %}
+    {% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>
     {% endwith %}
     {% block contenido %}{% endblock %}
   </main>
