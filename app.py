@@ -1,19 +1,14 @@
-from flask import Flask, render_template, redirect, url_for
-import redis_service
+from flask import Flask, redirect, url_for
+from rutas import bp
 
 app = Flask(__name__)
 app.secret_key = "clave-de-desarrollo"
+app.register_blueprint(bp)
 
 
 @app.route("/")
 def inicio():
-    return redirect(url_for("activas"))
-
-
-@app.route("/activas")
-def activas():
-    promociones = redis_service.listar_activas()
-    return render_template("activas.html", promociones=promociones)
+    return redirect(url_for("rutas.activas"))
 
 
 if __name__ == "__main__":
