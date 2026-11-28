@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Obtener un cupón</h1>
+{% if codigo %}
+<p>Tu código de cupón es:</p>
+<div class="codigo">{{ codigo }}</div>
+{% endif %}
+{% if promociones %}
+<form method="post">
+  <label for="cliente">Nombre del cliente</label>
+  <input type="text" name="cliente" id="cliente" value="{{ cliente or '' }}" required>
+  <table>
+    <tr><th></th><th>Promoción</th><th>Departamento</th></tr>
+    {% for p in promociones %}
+    <tr>
+      <td><input type="radio" name="promo_id" value="{{ p.id }}" required></td>
+      <td>{{ p.nombre }}</td>
+      <td>{{ p.departamento }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <button type="submit">Obtener cupón</button>
+</form>
+{% else %}
+<p>No hay promociones activas en este momento.</p>
+{% endif %}
+{% endblock %}

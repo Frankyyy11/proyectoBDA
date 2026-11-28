@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Cupones obtenidos por departamento</h1>
+{% if filas %}
+<table>
+  <tr><th>Departamento</th><th>Total cupones obtenidos</th><th># Clientes distintos</th></tr>
+  {% for f in filas %}
+  <tr>
+    <td>{{ f.departamento }}</td>
+    <td>{{ f.total_cupones }}</td>
+    <td>{{ f.clientes_distintos }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>Todavía no se han obtenido cupones.</p>
+{% endif %}
+{% endblock %}

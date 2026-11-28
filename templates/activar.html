@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Activar promoción</h1>
+{% if catalogo %}
+<form method="post">
+  <label for="promo_id">Promoción del catálogo</label>
+  <select name="promo_id" id="promo_id" required>
+    {% for p in catalogo %}
+    <option value="{{ p.id }}">{{ p.nombre }} ({{ p.departamento }})</option>
+    {% endfor %}
+  </select>
+  <label for="cupones">Cantidad de cupones disponibles</label>
+  <input type="number" name="cupones" id="cupones" min="1" required>
+  <label for="minutos">Duración (minutos)</label>
+  <input type="number" name="minutos" id="minutos" min="1" required>
+  <button type="submit">Activar promoción</button>
+</form>
+{% else %}
+<p>El catálogo está vacío. Primero carga el archivo de promociones.</p>
+{% endif %}
+{% endblock %}
