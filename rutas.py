@@ -1,7 +1,5 @@
 from flask import Blueprint, flash, redirect, render_template, request, url_for
-from pymongo.errors import PyMongoError
 
-import cargar_service
 import cupones_service
 import mongo_service
 import redis_service
@@ -23,15 +21,8 @@ def cargar():
         if not archivo or not archivo.filename:
             flash("Debe seleccionar un archivo JSON", "error")
             return redirect(url_for("rutas.cargar"))
-        try:
-            promociones = cargar_service.normalizar_promociones(archivo.read())
-            cantidad = mongo_service.cargar_promociones(promociones)
-        except ValueError as e:
-            flash(str(e), "error")
-        except PyMongoError:
-            flash("No se pudo guardar en MongoDB", "error")
-        else:
-            flash(f"Se cargaron {cantidad} promociones en el catálogo", "ok")
+        ok, mensaje, _ = mongo_service.cargar_json(archivo.read())
+        flash(mensaje, "ok" if ok else "error")
         return redirect(url_for("rutas.cargar"))
     return render_template("cargar.html")
 
@@ -84,4 +75,4 @@ def obtener_cupon():
 # ---------- F5: consultar cupones por departamento ----------
 @bp.route("/consultar")
 def consultar():
-    return render_template("consultar.html", filas=mongo_service.consultar_por_departamento())
+    return render_template("consultar.html", filas=mongo_service.cupones_por_departamento())
