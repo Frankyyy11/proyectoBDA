@@ -1,0 +1,61 @@
+[
+  {
+    "id": "A001",
+    "nombre": "2 x 1 en perfumes de dama",
+    "departamento": "Perfumería",
+    "descuento": "2 x 1",
+    "fragancia": "Floral",
+    "presentacion_ml": [50, 100]
+  },
+  {
+    "id": "A002",
+    "nombre": "35% de descuento en colonias para caballero",
+    "departamento": "Perfumería",
+    "descuento": "35%",
+    "marca": "Aqua Noir",
+    "incluye_estuche": true
+  },
+  {
+    "id": "A003",
+    "nombre": "40% de descuento en camisetas de algodón",
+    "departamento": "Ropa",
+    "descuento": "40%",
+    "temporada": "Invierno",
+    "tallas": ["S", "M", "L", "XL"],
+    "genero": "Unisex"
+  },
+  {
+    "id": "A004",
+    "nombre": "18% de descuento en refrigeradoras",
+    "departamento": "Electrónica",
+    "descuento": "18%",
+    "marca": "FrioTec",
+    "garantia_meses": 36,
+    "capacidad_pies": [14, 18]
+  },
+  {
+    "id": "A005",
+    "nombre": "3 x 2 en toallas de baño",
+    "departamento": "Hogar",
+    "descuento": "3 x 2",
+    "material": "Microfibra",
+    "colores": ["Blanco", "Gris", "Azul"]
+  },
+  {
+    "id": "A006",
+    "nombre": "50% de descuento en rompecabezas",
+    "departamento": "Juguetes",
+    "descuento": "50%",
+    "edad_minima": 4,
+    "cantidad_piezas": 200
+  },
+  {
+    "id": "A007",
+    "nombre": "22% de descuento en bicicletas de montaña",
+    "departamento": "Deportes",
+    "descuento": "22%",
+    "marca": "TrailMax",
+    "rodado": [26, 27.5, 29],
+    "garantia_meses": 18
+  }
+]
