@@ -46,16 +46,14 @@ def obtener_cupon(cliente, promo_id):
         return False, mensaje, None
 
     try:
-        cupon = mongo_service.registrar_cupon(
-            cliente, promo_id, promo["nombre"], promo["departamento"]
-        )
-    except DuplicateKeyError:  # doble clic: dos peticiones pasaron el paso 3
-        redis_service.devolver_cupon(promo_id)
-        return False, MSG_REPETIDO, None
+        ok_m, msg_m, codigo = mongo_service.registrar_cupon(cliente, promo_id)
     except Exception:
         redis_service.devolver_cupon(promo_id)
         return False, MSG_FALLO, None
+    if not ok_m:
+        redis_service.devolver_cupon(promo_id)
+        return False, msg_m, None
 
     return True, "Cupón obtenido correctamente", {
-        "codigo": cupon["codigo"], "restantes": restantes, "cliente": cliente,
+        "codigo": codigo, "restantes": restantes, "cliente": cliente,
     }
