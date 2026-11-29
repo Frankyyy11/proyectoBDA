@@ -1,31 +1,39 @@
+import os
+
 import redis
 
-r = redis.Redis(host="localhost", port=6379, decode_responses=True)
+# La base se puede cambiar con la variable REDIS_DB (las pruebas usan la 15, la app usa la 0)
+r = redis.Redis(host="localhost", port=6379,
+                db=int(os.environ.get("REDIS_DB", "0")), decode_responses=True)
 
 
 def clave_promo(promo_id):
     return f"promo:{promo_id}"
 
 
+_ACTIVAR = """
+if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
+redis.call('HSET', KEYS[1], 'nombre', ARGV[1], 'departamento', ARGV[2], 'cupones', ARGV[3])
+redis.call('EXPIRE', KEYS[1], ARGV[4])
+return 1
+"""
+
+_script_activar = r.register_script(_ACTIVAR)
+
+
 def activar_promocion(promo_id, nombre, departamento, cupones, minutos):
-    """Devuelve (ok, mensaje). Crea la promoción en Redis con TTL."""
+    """Devuelve (ok, mensaje). Crea la promoción en Redis con TTL, de forma atómica."""
     if cupones <= 0:
         return False, "La cantidad de cupones debe ser mayor a 0"
     if minutos <= 0:
         return False, "La duración debe ser mayor a 0 minutos"
 
-    clave = clave_promo(promo_id)
-    if r.exists(clave):
+    res = _script_activar(
+        keys=[clave_promo(promo_id)],
+        args=[nombre, departamento, cupones, minutos * 60],
+    )
+    if res == 0:
         return False, "La promoción ya se encuentra activa"
-
-    pipe = r.pipeline()
-    pipe.hset(clave, mapping={
-        "nombre": nombre,
-        "departamento": departamento,
-        "cupones": cupones,
-    })
-    pipe.expire(clave, minutos * 60)
-    pipe.execute()
     return True, "Promoción activada correctamente"
 
 
