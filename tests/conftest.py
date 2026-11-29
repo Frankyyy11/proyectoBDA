@@ -5,6 +5,10 @@ mongo_service que respeta el contrato, incluida la unicidad cliente+promoción.
 Cuando exista el mongo_service real de Denzel, estas pruebas siguen sirviendo para el
 contrato: basta con quitar el doble de aquí.
 """
+import os
+
+os.environ["REDIS_DB"] = "15"
+
 import sys
 import types
 
