@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block contenido %}
+<h1>Carga inicial de datos</h1>
+<form method="post" enctype="multipart/form-data">
+  <label for="archivo">Archivo de promociones (JSON)</label>
+  <input type="file" name="archivo" id="archivo" accept=".json,application/json" required>
+  <button type="submit">Cargar en la base de datos</button>
+</form>
+{% endblock %}
