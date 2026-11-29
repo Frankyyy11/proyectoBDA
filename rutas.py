@@ -1,5 +1,7 @@
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from bson.errors import InvalidDocument
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from pymongo.errors import PyMongoError
+from redis.exceptions import RedisError
 
 import cargar_service
 import cupones_service
@@ -7,6 +9,24 @@ import mongo_service
 import redis_service
 
 bp = Blueprint("rutas", __name__)
+
+MAX_CUPONES = 100000
+MAX_MINUTOS = 1440  # 24 horas
+
+
+# ---------- Bases de datos caídas: mensaje claro en vez de error técnico ----------
+@bp.app_errorhandler(PyMongoError)
+def mongo_no_disponible(e):
+    current_app.logger.exception("MongoDB no disponible")
+    flash("No hay conexión con MongoDB. Verifique que el servidor esté encendido.", "error")
+    return render_template("base.html"), 503
+
+
+@bp.app_errorhandler(RedisError)
+def redis_no_disponible(e):
+    current_app.logger.exception("Redis no disponible")
+    flash("No hay conexión con Redis. Verifique que el servidor esté encendido.", "error")
+    return render_template("base.html"), 503
 
 
 @bp.route("/activas")
@@ -24,14 +44,20 @@ def cargar():
             flash("Debe seleccionar un archivo JSON", "error")
             return redirect(url_for("rutas.cargar"))
         try:
+            # cargar_service acepta nombres de campo alternativos; mongo_service valida y guarda.
             promociones = cargar_service.normalizar_promociones(archivo.read())
-            cantidad = mongo_service.cargar_promociones(promociones)
+            ok, mensaje, _ = mongo_service.cargar_json(
+                promociones, reemplazar=bool(request.form.get("reemplazar"))
+            )
         except ValueError as e:
             flash(str(e), "error")
-        except PyMongoError:
-            flash("No se pudo guardar en MongoDB", "error")
+        except (OverflowError, InvalidDocument):
+            flash("El archivo tiene valores que MongoDB no puede guardar (números demasiado grandes)", "error")
         else:
-            flash(f"Se cargaron {cantidad} promociones en el catálogo", "ok")
+            if not ok and mensaje.startswith("Error de MongoDB"):
+                current_app.logger.error(mensaje)
+                mensaje = "No se pudo guardar en MongoDB"
+            flash(mensaje, "ok" if ok else "error")
         return redirect(url_for("rutas.cargar"))
     return render_template("cargar.html")
 
@@ -47,10 +73,16 @@ def activar():
             cupones = int(request.form.get("cupones", ""))
             minutos = int(request.form.get("minutos", ""))
         except ValueError:
-            flash("Cantidad de cupones y duración deben ser números", "error")
+            flash("Cantidad de cupones y duración deben ser números enteros", "error")
             return redirect(url_for("rutas.activar"))
         if promo is None:
             flash("La promoción no existe en el catálogo", "error")
+            return redirect(url_for("rutas.activar"))
+        if cupones > MAX_CUPONES:
+            flash(f"La cantidad de cupones no puede ser mayor a {MAX_CUPONES}", "error")
+            return redirect(url_for("rutas.activar"))
+        if minutos > MAX_MINUTOS:
+            flash(f"La duración no puede ser mayor a {MAX_MINUTOS} minutos", "error")
             return redirect(url_for("rutas.activar"))
         ok, mensaje = redis_service.activar_promocion(
             promo_id, promo["nombre"], promo["departamento"], cupones, minutos
@@ -84,4 +116,4 @@ def obtener_cupon():
 # ---------- F5: consultar cupones por departamento ----------
 @bp.route("/consultar")
 def consultar():
-    return render_template("consultar.html", filas=mongo_service.consultar_por_departamento())
+    return render_template("consultar.html", filas=mongo_service.cupones_por_departamento())
