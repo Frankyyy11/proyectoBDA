@@ -14,7 +14,11 @@ def clave_promo(promo_id):
 _ACTIVAR = """
 if redis.call('EXISTS', KEYS[1]) == 1 then return 0 end
 redis.call('HSET', KEYS[1], 'nombre', ARGV[1], 'departamento', ARGV[2], 'cupones', ARGV[3])
-redis.call('EXPIRE', KEYS[1], ARGV[4])
+local ok = redis.pcall('EXPIRE', KEYS[1], ARGV[4])
+if type(ok) == 'table' then
+  redis.call('DEL', KEYS[1])
+  return -1
+end
 return 1
 """
 
@@ -34,6 +38,8 @@ def activar_promocion(promo_id, nombre, departamento, cupones, minutos):
     )
     if res == 0:
         return False, "La promoción ya se encuentra activa"
+    if res == -1:
+        return False, "La duración indicada no es válida"
     return True, "Promoción activada correctamente"
 
 
