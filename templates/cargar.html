@@ -4,6 +4,7 @@
 <form method="post" enctype="multipart/form-data">
   <label for="archivo">Archivo de promociones (JSON)</label>
   <input type="file" name="archivo" id="archivo" accept=".json,application/json" required>
+  <label><input type="checkbox" name="reemplazar" value="1"> Reemplazar el catálogo actual (borra las promociones cargadas antes)</label>
   <button type="submit">Cargar en la base de datos</button>
 </form>
 {% endblock %}
