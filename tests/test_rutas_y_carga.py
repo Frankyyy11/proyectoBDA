@@ -77,6 +77,34 @@ def test_f1_sin_descuento_lo_rechaza_mongo_service(cliente_http, mongo):
     assert mongo._db.promociones.count_documents({}) == 0
 
 
+@pytest.mark.parametrize("extra", [
+    {"enorme": 10**30},                  # BSON solo acepta enteros de 8 bytes
+    {"anidado": [{"enorme": -10**30}]},
+    {"a\u0000b": 1},                     # clave con byte NUL
+    {"$x": 1},                           # clave con $ (pymongo la rechaza en replace_one)
+    {"meta": {"$mal": 1}},
+])
+def test_f1_valor_que_mongo_no_guarda_no_toca_el_catalogo(cliente_http, mongo, extra):
+    """Con «reemplazar», mongo_service borra el catálogo antes de insertar: si una promoción
+    falla a mitad de camino, el catálogo queda a medias. Se debe rechazar antes de borrar."""
+    subir(cliente_http, json.dumps(CATALOGO).encode())
+    malo = [{"id": "G1", "nombre": "a", "departamento": "Ropa", "descuento": "5%"},
+            {**extra, "id": "G2", "nombre": "b", "departamento": "Ropa", "descuento": "5%"}]
+    r = subir(cliente_http, json.dumps(malo).encode(), reemplazar=True)
+    assert mensajes(r)[0] == ("error", "La promoción #2 tiene valores que MongoDB no puede guardar")
+    assert sorted(p["id"] for p in mongo.listar_catalogo()) == ["1", "2"]
+
+
+def test_f1_id_alternativo_con_guion_bajo(cliente_http, mongo):
+    """«_id» se acepta como nombre del identificador, pero no se envía como _id de MongoDB
+    (dos promociones con el mismo _id y distinto id chocarían a mitad de la carga)."""
+    subir(cliente_http, json.dumps(CATALOGO).encode())
+    datos = [{"_id": 7, "id": "A", "nombre": "x", "departamento": "Hogar", "descuento": "5%"},
+             {"_id": 7, "id": "B", "nombre": "y", "departamento": "Hogar", "descuento": "5%"}]
+    assert mensajes(subir(cliente_http, json.dumps(datos).encode(), reemplazar=True))[0][0] == "ok"
+    assert [p["id"] for p in mongo.listar_catalogo()] == ["A", "B"]
+
+
 def test_f2_activar_y_rechazar_repetida(cliente_http, mongo, redis_limpio):
     cargar_catalogo(mongo, [{"id": "1", "nombre": "Zapatos", "departamento": "Ropa"}])
     datos = {"promo_id": "1", "cupones": "5", "minutos": "30"}

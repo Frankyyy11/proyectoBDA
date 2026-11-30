@@ -4,8 +4,14 @@ La revisión puede usar otros archivos con la misma estructura pero distintos va
 más o menos datos y atributos propios por departamento. Por eso solo se exigen los
 campos mínimos del enunciado (id, nombre, departamento, descuento) y todo atributo
 adicional se conserva tal cual.
+
+Todo se valida ANTES de llamar a mongo_service.cargar_json: con «reemplazar», esa función
+borra el catálogo antes de insertar, y un fallo a mitad de camino lo dejaría a medias.
 """
 import json
+
+import bson
+from bson.errors import InvalidDocument
 
 # nombre estándar -> posibles nombres en el JSON (se compara sin mayúsculas)
 _ALIAS = {
@@ -25,8 +31,26 @@ def _buscar(promo, estandar):
     return None
 
 
+def _tiene_clave_con_dolar(valor):
+    if isinstance(valor, dict):
+        return any(str(k).startswith("$") or _tiene_clave_con_dolar(v) for k, v in valor.items())
+    if isinstance(valor, list):
+        return any(_tiene_clave_con_dolar(v) for v in valor)
+    return False
+
+
+def _guardable_en_mongo(promo):
+    if _tiene_clave_con_dolar(promo):
+        return False
+    try:
+        bson.encode(promo)
+    except (OverflowError, InvalidDocument):
+        return False
+    return True
+
+
 def normalizar_promociones(contenido):
-    """Recibe bytes/str con JSON y devuelve (lista_de_promociones, advertencias).
+    """Recibe bytes/str con JSON y devuelve la lista de promociones normalizadas.
 
     Lanza ValueError con un mensaje claro para el usuario si el archivo no sirve.
     """
@@ -60,6 +84,9 @@ def normalizar_promociones(contenido):
         normal["id"] = str(normal["id"]).strip()
         normal["nombre"] = str(normal["nombre"]).strip()
         normal["departamento"] = str(normal["departamento"]).strip()
+        normal.pop("_id", None)  # ya se usó como alias de «id»; MongoDB pone su propio _id
+        if not _guardable_en_mongo(normal):
+            raise ValueError(f"La promoción #{i} tiene valores que MongoDB no puede guardar")
         if normal["id"] in vistos:
             raise ValueError(f"El identificador '{normal['id']}' está repetido en el archivo")
         vistos.add(normal["id"])
