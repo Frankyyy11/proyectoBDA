@@ -3,16 +3,20 @@
 - MongoDB: se usa el mongo_service REAL de Denzel, conectado a una base en memoria
   (mongomock) con los mismos índices únicos. No reemplaza una prueba con MongoDB real.
 - Redis: servidor REAL en localhost:6379, pero en la base 15 para no borrar
-  los datos de la aplicación (que usa la base 0).
+  los datos de la aplicación (que usa la base 0). redis_service lee REDIS_DB al
+  importarse, así que la variable se fija ANTES de importarlo; así también
+  _script_activar, _script_descontar y _script_devolver usan la base 15.
 """
-import mongomock
-import pytest
-import redis
-
-import mongo_service
-import redis_service
+import os
 
 DB_PRUEBAS = 15
+os.environ["REDIS_DB"] = str(DB_PRUEBAS)
+
+import mongomock  # noqa: E402
+import pytest  # noqa: E402
+
+import mongo_service  # noqa: E402
+import redis_service  # noqa: E402
 
 
 @pytest.fixture
@@ -25,15 +29,12 @@ def mongo():
 
 @pytest.fixture
 def redis_limpio(mongo):
-    original = (redis_service.r, redis_service._script_descontar, redis_service._script_devolver)
-    r = redis.Redis(host="localhost", port=6379, db=DB_PRUEBAS, decode_responses=True)
-    redis_service.r = r
-    redis_service._script_descontar = r.register_script(redis_service._DESCONTAR)
-    redis_service._script_devolver = r.register_script(redis_service._DEVOLVER)
+    r = redis_service.r
+    # salvaguarda: nunca vaciar la base de la aplicación
+    assert r.connection_pool.connection_kwargs["db"] == DB_PRUEBAS, "redis_service no usa la base 15"
     r.flushdb()
     yield redis_service
     r.flushdb()
-    redis_service.r, redis_service._script_descontar, redis_service._script_devolver = original
 
 
 @pytest.fixture
